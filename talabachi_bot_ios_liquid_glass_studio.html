@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Talabachi Bot — iOS Liquid Glass Studio</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<style>
+:root {
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
+    --glass-bg: rgba(255, 255, 255, 0.10);
+    --glass-border: rgba(255, 255, 255, 0.24);
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI', Roboto, sans-serif;
+    background: #060916;
+    min-height: 100vh;
+    color: #f8fafc;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Ambient Animated iPhone Wallpaper Orbs */
+.bg-orbs {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% -10%, #1d4ed8 0%, #090d1f 52%, #04060e 100%);
+}
+.orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.65;
+    will-change: transform;
+}
+.orb-1 {
+    width: 360px; height: 360px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    top: -100px; left: -90px;
+    animation: floatOrb1 14s ease-in-out infinite alternate;
+}
+.orb-2 {
+    width: 340px; height: 340px;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    top: 28%; right: -110px;
+    animation: floatOrb2 17s ease-in-out infinite alternate;
+}
+.orb-3 {
+    width: 320px; height: 320px;
+    background: linear-gradient(135deg, #10b981, #06b6d4);
+    bottom: -100px; left: 12%;
+    animation: floatOrb3 15s ease-in-out infinite alternate;
+}
+
+@keyframes floatOrb1 {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(75px, 65px) scale(1.18); }
+}
+@keyframes floatOrb2 {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-85px, -55px) scale(1.15); }
+}
+@keyframes floatOrb3 {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(65px, -75px) scale(1.22); }
+}
+
+.container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 14px 16px 84px;
+    position: relative;
+    z-index: 1;
+}
+
+/* iPhone Dynamic Island */
+.island-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 14px;
+    position: sticky;
+    top: 10px;
+    z-index: 50;
+}
+.dynamic-island {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    min-width: 210px;
+    max-width: 92vw;
+    justify-content: center;
+    background: rgba(8, 10, 18, 0.80);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f8fafc;
+    transition: all 0.45s var(--spring);
+}
+.dynamic-island.pulse {
+    transform: scale(1.06);
+    border-color: rgba(96, 165, 250, 0.65);
+    box-shadow: 0 16px 40px rgba(59, 130, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.island-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 10px #34d399;
+    transition: background 0.3s;
+}
+.dynamic-island.busy .island-dot {
+    background: #60a5fa;
+    box-shadow: 0 0 14px #60a5fa;
+    animation: dotPulse 0.9s infinite ease-in-out;
+}
+@keyframes dotPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.5); opacity: 0.6; }
+}
+
+/* Liquid Glass Cards */
+.glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(30px) saturate(190%);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    border-radius: 28px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3), var(--glass-highlight);
+    padding: 20px;
+    margin-bottom: 16px;
+    transition: transform 0.35s var(--spring), background 0.3s ease, box-shadow 0.3s ease;
+    animation: cardEnter 0.55s var(--ease-ios) both;
+}
+.glass:hover {
+    background: rgba(255, 255, 255, 0.13);
+}
+@keyframes cardEnter {
+    from { opacity: 0; transform: translateY(18px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.header {
+    text-align: center;
+    padding: 4px 8px 14px;
+    animation: cardEnter 0.45s var(--ease-ios) both;
+}
+.brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #bae6fd;
+    margin-bottom: 8px;
+}
+.header h1 {
+    font-size: 31px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+    background: linear-gradient(135deg, #ffffff 0%, #bae6fd 50%, #e9d5ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.header p {
+    font-size: 13px;
+    color: rgba(226, 232, 240, 0.85);
+    margin-top: 5px;
+    font-weight: 500;
+}
+
+/* User Pill Card */
+.user-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+}
+.user-left { display: flex; align-items: center; gap: 12px; }
+.avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, #38bdf8, #818cf8, #c084fc);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: #fff;
+    box-shadow: 0 8px 20px rgba(56, 189, 248, 0.4), inset 0 1px 2px rgba(255,255,255,0.6);
+}
+.user-info h3 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+.user-info p { font-size: 12px; color: rgba(203, 213, 225, 0.8); }
+
+/* iOS Segmented Glass Tabs */
+.tabs {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    margin-bottom: 18px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 12px 30px rgba(0, 0, 0, 0.24);
+    border-radius: 22px;
+    overflow-x: auto;
+}
+.tab {
+    flex: 1;
+    min-width: 84px;
+    padding: 11px 10px;
+    border-radius: 16px;
+    color: rgba(241, 245, 249, 0.82);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.35s var(--spring);
+    user-select: none;
+}
+.tab:active { transform: scale(0.92); }
+.tab.active {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transform: scale(1.02);
+}
+
+.section { display: none; }
+.section.active {
+    display: block;
+    animation: sectionIn 0.42s var(--ease-ios) both;
+}
+@keyframes sectionIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+
+.form-group { margin-bottom: 14px; }
+.form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(226, 232, 240, 0.9);
+    margin-bottom: 6px;
+    padding-left: 4px;
+}
+.form-input, .form-select {
+    width: 100%;
+    padding: 13px 15px;
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 17px;
+    font-size: 14px;
+    color: #ffffff;
+    outline: none;
+    transition: all 0.25s var(--ease-ios);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+}
+.form-select option { background: #0f172a; color: #f8fafc; }
+.form-input::placeholder { color: rgba(203, 213, 225, 0.55); }
+.form-input:focus, .form-select:focus {
+    background: rgba(255, 255, 255, 0.17);
+    border-color: rgba(125, 211, 252, 0.8);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22);
+    transform: translateY(-1px);
+}
+
+/* iPhone Tactile Glass Buttons */
+.btn {
+    width: 100%;
+    padding: 14px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-radius: 19px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.28s var(--spring), box-shadow 0.28s ease;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+.btn::after {
+    content: "";
+    position: absolute;
+    top: 0; left: -120%;
+    width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.32), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.6s ease;
+}
+.btn:hover::after { left: 150%; }
+.btn:active { transform: scale(0.95); }
+
+.btn-primary {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(99, 102, 241, 0.9));
+    box-shadow: 0 10px 28px rgba(59, 130, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.btn-success {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(5, 150, 105, 0.9));
+    box-shadow: 0 10px 28px rgba(16, 185, 129, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.btn-outline {
+    background: rgba(255, 255, 255, 0.13);
+    backdrop-filter: blur(16px);
+}
+
+.btn-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+/* Shimmer Skeleton */
+.skeleton {
+    display: none;
+    border-radius: 20px;
+    padding: 24px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    margin-top: 14px;
+}
+.skeleton.show { display: block; }
+.skel-line {
+    height: 16px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.08) 25%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0.08) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite linear;
+    margin-bottom: 12px;
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* Slide Stage with Smooth Swipe & Motion */
+.slide-stage {
+    background: rgba(255, 255, 255, 0.95);
+    color: #0f172a;
+    border-radius: 24px;
+    padding: 30px 26px;
+    min-height: 310px;
+    position: relative;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    border-top: 6px solid #3b82f6;
+    margin-top: 14px;
+    touch-action: pan-y;
+    transition: background 0.35s ease, color 0.35s ease;
+}
+.slide-stage.anim {
+    animation: slideFlip 0.38s var(--ease-ios) both;
+}
+@keyframes slideFlip {
+    from { opacity: 0; transform: translateX(18px) scale(0.975); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.slide-stage.theme-navy {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 58, 138, 0.94));
+    color: #f8fafc;
+    border-top-color: #38bdf8;
+}
+.slide-stage.theme-emerald {
+    background: linear-gradient(135deg, rgba(6, 78, 59, 0.94), rgba(6, 95, 70, 0.94));
+    color: #ecfdf5;
+    border-top-color: #34d399;
+}
+.slide-stage.theme-purple {
+    background: linear-gradient(135deg, rgba(46, 16, 101, 0.94), rgba(76, 29, 149, 0.94));
+    color: #f5f3ff;
+    border-top-color: #a78bfa;
+}
+
+.slide-badge {
+    position: absolute; top: 14px; right: 18px;
+    font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+}
+.slide-title { font-size: 22px; font-weight: 800; margin-bottom: 14px; padding-right: 64px; line-height: 1.3; }
+.slide-points { list-style: none; display: grid; gap: 11px; }
+.slide-points li { font-size: 15px; line-height: 1.52; padding-left: 20px; position: relative; }
+.slide-points li::before { content: "✦"; position: absolute; left: 0; color: #38bdf8; font-weight: 700; }
+
+/* Slide Mini Pill Strip */
+.slide-dots {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 2px 2px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.slide-dot-btn {
+    min-width: 30px; height: 30px; padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    font-size: 12px; font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s var(--spring);
+}
+.slide-dot-btn.active {
+    background: #38bdf8;
+    color: #0f172a;
+    border-color: transparent;
+    transform: scale(1.1);
+}
+
+.slide-nav {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px;
+}
+.slide-nav button {
+    padding: 10px 18px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px);
+    color: #fff; font-weight: 600; cursor: pointer;
+    transition: transform 0.25s var(--spring), background 0.2s;
+}
+.slide-nav button:active { transform: scale(0.92); }
+
+/* Referat Frosted Paper Preview */
+.doc-preview {
+    background: rgba(255, 255, 255, 0.96);
+    color: #0f172a;
+    border-radius: 20px;
+    padding: 28px;
+    margin-top: 10px;
+    line-height: 1.75;
+    font-family: 'Times New Roman', Georgia, serif;
+    max-height: 460px;
+    overflow-y: auto;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3);
+}
+.doc-preview h2 { text-align: center; font-size: 22px; margin-bottom: 16px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; }
+.doc-preview h3 { font-size: 17px; margin: 16px 0 8px; color: #0f172a; }
+.doc-preview p { font-size: 15px; text-align: justify; margin-bottom: 10px; }
+
+/* Interactive Quiz */
+.quiz-card {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+.quiz-q { font-weight: 700; margin-bottom: 10px; font-size: 14px; }
+.quiz-opt {
+    display: block; width: 100%; text-align: left;
+    padding: 10px 14px; margin-bottom: 7px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc; cursor: pointer; font-size: 13px;
+    transition: transform 0.2s var(--spring), background 0.2s;
+}
+.quiz-opt:active { transform: scale(0.97); }
+.quiz-opt.correct { background: rgba(16, 185, 129, 0.45); border-color: #34d399; }
+.quiz-opt.wrong { background: rgba(239, 68, 68, 0.45); border-color: #f87171; }
+
+.history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+@media print {
+    body { background: #fff; color: #000; }
+    .bg-orbs, .island-wrap, .header, .user-card, .tabs, .no-print { display: none !important; }
+    .glass { background: #fff; border: none; box-shadow: none; padding: 0; backdrop-filter: none; }
+    .doc-preview { max-height: none; overflow: visible; padding: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+</div>
+
+<div class="container">
+    <!-- iPhone Dynamic Island -->
+    <div class="island-wrap">
+        <div class="dynamic-island" id="dynamicIsland">
+            <span class="island-dot"></span>
+            <span id="islandText"> Talabachi Bot · Tayyor</span>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="brand-badge"> iOS Liquid Glass · Pro</div>
+        <h1>✨ Talabachi Bot</h1>
+        <p>Taqdimot (.pptx), Referat (.doc / .html) va Testlar — silliq va shaffof</p>
+    </div>
+
+    <div class="glass user-card">
+        <div class="user-left">
+            <div class="avatar" id="userAvatar">T</div>
+            <div class="user-info">
+                <h3 id="userName">Talaba</h3>
+                <p id="userId">⚡ Tezkor rejim · Brauzer / Telegram</p>
+            </div>
+        </div>
+        <button class="btn btn-outline" style="width:auto; padding:9px 15px; font-size:12px; border-radius:999px;" onclick="openBot()">🤖 Botga qaytish</button>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" data-tab="presentation">📊 Taqdimot</div>
+        <div class="tab" data-tab="referat">📄 Referat</div>
+        <div class="tab" data-tab="test">📝 Test</div>
+        <div class="tab" data-tab="economy">💹 Valyuta</div>
+    </div>
+
+    <!-- PRESENTATION -->
+    <div class="section active" id="section-presentation">
+        <div class="glass no-print">
+            <div class="form-group">
+                <label class="form-label">📌 Taqdimot mavzusi</label>
+                <input type="text" class="form-input" id="presTopic" placeholder="Masalan: Amir Temur">
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">👤 Muallif</label>
+                    <input type="text" class="form-input" id="presAuthor" value="Talaba">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">📊 Slaydlar soni</label>
+                    <select class="form-select" id="presSlides">
+                        <option value="6">6 ta</option>
+                        <option value="8">8 ta</option>
+                        <option value="10" selected>10 ta</option>
+                        <option value="12">12 ta</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">🌐 Til</label>
+                    <select class="form-select" id="presLang">
+                        <option value="uz">🇺🇿 O'zbekcha</option>
+                        <option value="ru">🇷🇺 Русский</option>
+                        <option value="en">🇺🇸 English</option>
+                        <option value="kk">🇰🇿 Қазақша</option>
+                        <option value="tr">🇹🇷 Türkçe</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">🎨 Dizayn mavzusi</label>
+                    <select class="form-select" id="presTheme" onchange="renderSlide()">
+                        <option value="light">🤍 Shaffof Oq (iOS)</option>
+                        <option value="theme-navy">🌊 To'q Ko'k (Navy)</option>
+                        <option value="theme-emerald">💎 Zumrad Yashil</option>
+                        <option value="theme-purple">🔮 Binafsha (Royal)</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="generatePresentation()">🚀 Haqiqiy taqdimot yaratish</button>
+        </div>
+
+        <div class="skeleton" id="presSkeleton">
+            <div class="skel-line" style="width:55%; height:22px;"></div>
+            <div class="skel-line" style="width:92%;"></div>
+            <div class="skel-line" style="width:84%;"></div>
+            <div class="skel-line" style="width:76%;"></div>
+        </div>
+
+        <div class="glass" id="presResultBox" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <strong>📊 Slaydlar (surish mumkin 👆)</strong>
+                <span id="presSourceBadge" style="font-size:12px; color:#bae6fd;"></span>
+            </div>
+            <div id="slideStage" class="slide-stage"></div>
+            <div id="slideDots" class="slide-dots no-print"></div>
+            <div class="slide-nav no-print">
+                <button onclick="prevSlide()">⬅️ Oldingi</button>
+                <span id="slideCounter" style="font-weight:700; font-size:13px;">1 / 1</span>
+                <button onclick="nextSlide()">Keyingi ➡️</button>
+            </div>
+            <div class="btn-row no-print">
+                <button class="btn btn-success" onclick="downloadPPTX()">📥 PowerPoint (.pptx)</button>
+                <button class="btn btn-primary" onclick="downloadPresHTML()">🌐 HTML Slayd (.html)</button>
+                <button class="btn btn-outline" onclick="window.print()">🖨 PDF / Chop etish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REFERAT -->
+    <div class="section" id="section-referat">
+        <div class="glass no-print">
+            <div class="form-group">
+                <label class="form-label">📌 Referat / Mustaqil ish mavzusi</label>
+                <input type="text" class="form-input" id="refTopic" placeholder="Masalan: Alisher Navoiyning hayoti va ijodi">
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">🎓 Hujjat turi</label>
+                    <select class="form-select" id="refType">
+                        <option value="REFERAT">📄 Referat</option>
+                        <option value="MUSTAQIL ISH">📝 Mustaqil ish</option>
+                        <option value="KURS ISHI">📘 Kurs ishi</option>
+                        <option value="MAQOLA">📰 Ilmiy maqola</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">🌐 Til</label>
+                    <select class="form-select" id="refLang">
+                        <option value="uz">🇺🇿 O'zbekcha</option>
+                        <option value="ru">🇷🇺 Русский</option>
+                        <option value="en">🇺🇸 English</option>
+                        <option value="kk">🇰🇿 Қазақша</option>
+                        <option value="tr">🇹🇷 Türkçe</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="generateReferat()">🚀 Haqiqiy referat yaratish</button>
+        </div>
+
+        <div class="skeleton" id="refSkeleton">
+            <div class="skel-line" style="width:65%; height:22px;"></div>
+            <div class="skel-line" style="width:95%;"></div>
+            <div class="skel-line" style="width:88%;"></div>
+            <div class="skel-line" style="width:90%;"></div>
+        </div>
+
+        <div class="glass" id="refResultBox" style="display:none;">
+            <div class="doc-preview" id="refPreview"></div>
+            <div class="btn-row no-print">
+                <button class="btn btn-success" onclick="downloadReferatDOC()">📥 Word (.doc)</button>
+                <button class="btn btn-primary" onclick="downloadReferatHTML()">🌐 HTML (.html)</button>
+                <button class="btn btn-outline" onclick="window.print()">🖨 PDF / Chop etish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEST -->
+    <div class="section" id="section-test">
+        <div class="glass no-print">
+            <div class="form-group">
+                <label class="form-label">📌 Test mavzusi</label>
+                <input type="text" class="form-input" id="testTopic" placeholder="Masalan: O'zbekiston tarixi">
+            </div>
+            <div class="form-group">
+                <label class="form-label">🌐 Til</label>
+                <select class="form-select" id="testLang">
+                    <option value="uz">🇺🇿 O'zbekcha</option>
+                    <option value="ru">🇷🇺 Русский</option>
+                    <option value="en">🇺🇸 English</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="generateTests()">🚀 Test savollarini yaratish</button>
+        </div>
+        <div class="glass" id="testResultBox" style="display:none;">
+            <div id="testContainer"></div>
+            <div class="btn-row no-print">
+                <button class="btn btn-success" onclick="downloadTestTXT()">📥 Yuklab olish (.txt)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ECONOMY -->
+    <div class="section" id="section-economy">
+        <div class="glass">
+            <h3 style="margin-bottom:14px; font-size:17px;">💹 Markaziy bank valyuta kurslari</h3>
+            <div id="economyData">⏳ Yuklanmoqda...</div>
+            <button class="btn btn-outline" style="margin-top:12px;" onclick="loadEconomy()">🔄 Yangilash</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+
+function haptic(type = 'light') {
+    try { tg?.HapticFeedback?.impactOccurred(type); } catch(e){}
+}
+
+const tgUser = tg?.initDataUnsafe?.user;
+if (tgUser) {
+    const fullName = `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() || 'Talaba';
+    document.getElementById('userName').textContent = fullName;
+    document.getElementById('userId').textContent = `Telegram ID: ${tgUser.id}`;
+    document.getElementById('userAvatar').textContent = fullName.charAt(0).toUpperCase();
+    document.getElementById('presAuthor').value = fullName;
+}
+
+let currentSlides = [];
+let currentSlideIdx = 0;
+let currentTopic = '';
+let currentSources = [];
+let currentRefHTML = '';
+let currentTests = [];
+let islandTimer = null;
+
+function notifyIsland(msg, busy = false) {
+    const island = document.getElementById('dynamicIsland');
+    const txt = document.getElementById('islandText');
+    txt.textContent = msg;
+    island.classList.toggle('busy', busy);
+    island.classList.add('pulse');
+    clearTimeout(islandTimer);
+    if (!busy) {
+        islandTimer = setTimeout(() => {
+            island.classList.remove('pulse');
+            txt.textContent = ' Talabachi Bot · Tayyor';
+        }, 2800);
+    }
+}
+
+function switchTab(tabName) {
+    haptic('light');
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+    document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'section-' + tabName));
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+
+// Swipe gesture for slides
+let touchStartX = 0;
+const stageEl = document.getElementById('slideStage');
+stageEl.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+stageEl.addEventListener('touchend', e => {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (diff < -45) nextSlide();
+    if (diff > 45) prevSlide();
+}, { passive: true });
+
+// Wikipedia API (CORS origin=*)
+async function fetchWikiKnowledge(topic, lang) {
+    const searchUrl = `https://${lang}.wikipedia.org/w/api.php?origin=*&action=query&list=search&srsearch=${encodeURIComponent(topic)}&srlimit=3&format=json`;
+    let titles = [];
+    let activeLang = lang;
+    try {
+        const r = await fetch(searchUrl);
+        const d = await r.json();
+        titles = (d?.query?.search || []).map(x => x.title);
+    } catch(e){}
+
+    if (!titles.length && lang !== 'en') {
+        activeLang = 'en';
+        try {
+            const r = await fetch(`https://en.wikipedia.org/w/api.php?origin=*&action=query&list=search&srsearch=${encodeURIComponent(topic)}&srlimit=2&format=json`);
+            const d = await r.json();
+            titles = (d?.query?.search || []).map(x => x.title);
+        } catch(e){}
+    }
+
+    let extracts = [];
+    let sources = [];
+    for (const title of titles) {
+        try {
+            const extUrl = `https://${activeLang}.wikipedia.org/w/api.php?origin=*&action=query&prop=extracts&explaintext=1&titles=${encodeURIComponent(title)}&format=json`;
+            const r = await fetch(extUrl);
+            const d = await r.json();
+            const pages = d?.query?.pages || {};
+            for (const pid of Object.keys(pages)) {
+                const txt = (pages[pid]?.extract || '').trim();
+                if (txt) {
+                    extracts.push({ title, text: txt });
+                    sources.push(`https://${activeLang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`);
+                }
+            }
+        } catch(e){}
+    }
+    return { extracts, sources };
+}
+
+// ==========================================
+// 1. TAQDIMOT YARATISH VA YUKLAB OLISH
+// ==========================================
+async function generatePresentation() {
+    haptic('medium');
+    const topic = document.getElementById('presTopic').value.trim();
+    const author = document.getElementById('presAuthor').value.trim() || 'Talaba';
+    const count = parseInt(document.getElementById('presSlides').value, 10) || 10;
+    const lang = document.getElementById('presLang').value;
+
+    if (!topic) return notifyIsland('❌ Mavzuni kiriting!');
+    notifyIsland('⏳ Ma’lumotlar yig‘ilmoqda...', true);
+    document.getElementById('presResultBox').style.display = 'none';
+    document.getElementById('presSkeleton').classList.add('show');
+    currentTopic = topic;
+
+    const { extracts, sources } = await fetchWikiKnowledge(topic, lang);
+    currentSources = sources;
+    const combinedText = extracts.map(e => e.text).join('\n\n');
+    const paragraphs = combinedText.split(/\n{2,}/).map(p => p.trim()).filter(p => p.length > 50 && !p.startsWith('=='));
+    const today = new Date().toLocaleDateString('uz-UZ');
+
+    const slides = [
+        { title: topic, points: [`Tayyorladi: ${author}`, `Sana: ${today}`, `Manba: ${sources[0] ? 'Wikipedia' : 'Akademik tahlil'}`] },
+        { title: 'Reja', points: ['1. Kirish va mavzuning dolzarbligi', '2. Asosiy tarixiy va nazariy ma’lumotlar', '3. Muhim faktlar va tahlil', '4. Xulosa va adabiyotlar'] }
+    ];
+
+    const bodyNeeded = Math.max(1, count - 3);
+    for (let i = 0; i < bodyNeeded; i++) {
+        if (i < paragraphs.length) {
+            const sents = paragraphs[i].split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 15);
+            const title = (sents[0] || `${topic} — ${i + 1}-qism`).slice(0, 68).replace(/[.,;:]$/, '');
+            const pts = sents.slice(0, 4);
+            slides.push({ title, points: pts.length ? pts : [paragraphs[i].slice(0, 220)] });
+        } else {
+            slides.push({
+                title: `${topic}: Tahliliy qism (${i + 1})`,
+                points: [
+                    `${topic} mavzusi bo'yicha asosiy nazariy qarashlar va dalillar.`,
+                    `Tarixiy va zamonaviy manbalar o'rtasidagi bog'liqlik.`,
+                    `Ilmiy-amaliy ahamiyati va kelgusi rivojlanish yo'nalishlari.`
+                ]
+            });
+        }
+    }
+
+    slides.push({
+        title: 'Xulosa',
+        points: [
+            `${topic} mavzusi bo'yicha asosiy ma’lumotlar tizimlashtirildi.`,
+            sources.length ? `Asosiy manba: ${sources[0]}` : 'Akademik manbalar asosida tayyorlandi.',
+            "E'tiboringiz uchun rahmat!"
+        ]
+    });
+
+    currentSlides = slides.slice(0, count);
+    currentSlideIdx = 0;
+    document.getElementById('presSkeleton').classList.remove('show');
+    document.getElementById('presResultBox').style.display = 'block';
+    document.getElementById('presSourceBadge').textContent = sources.length ? `✅ ${sources.length} ta manba` : '📘 Standart rejim';
+    renderSlide();
+    notifyIsland('✅ Taqdimot tayyor!');
+}
+
+function renderSlide() {
+    if (!currentSlides.length) return;
+    const s = currentSlides[currentSlideIdx];
+    const theme = document.getElementById('presTheme').value;
+    const stage = document.getElementById('slideStage');
+    stage.className = 'slide-stage ' + (theme === 'light' ? '' : theme);
+    void stage.offsetWidth;
+    stage.classList.add('anim');
+    stage.innerHTML = `
+        <div class="slide-badge">${currentSlideIdx + 1} / ${currentSlides.length}</div>
+        <div class="slide-title">${s.title}</div>
+        <ul class="slide-points">${s.points.map(p => `<li>${p}</li>`).join('')}</ul>
+    `;
+    document.getElementById('slideCounter').textContent = `${currentSlideIdx + 1} / ${currentSlides.length}`;
+    document.getElementById('slideDots').innerHTML = currentSlides
+        .map((_, i) => `<button class="slide-dot-btn ${i === currentSlideIdx ? 'active' : ''}" onclick="goSlide(${i})">${i + 1}</button>`)
+        .join('');
+}
+
+function goSlide(i) { haptic('light'); currentSlideIdx = i; renderSlide(); }
+function nextSlide() { if (currentSlideIdx < currentSlides.length - 1) { haptic('light'); currentSlideIdx++; renderSlide(); } }
+function prevSlide() { if (currentSlideIdx > 0) { haptic('light'); currentSlideIdx--; renderSlide(); } }
+
+function downloadPPTX() {
+    haptic('medium');
+    if (!currentSlides.length) return notifyIsland('❌ Avval taqdimot yarating!');
+    if (typeof PptxGenJS === 'undefined') return notifyIsland('❌ PptxGenJS yuklanmadi, HTML yuklab oling!');
+    const pptx = new PptxGenJS();
+    pptx.layout = 'LAYOUT_16x9';
+    currentSlides.forEach((s, idx) => {
+        const slide = pptx.addSlide();
+        const isBookend = idx === 0 || idx === currentSlides.length - 1;
+        slide.background = { color: isBookend ? '0F172A' : 'F8FAFC' };
+        slide.addText(s.title, {
+            x: 0.7, y: isBookend ? 1.8 : 0.5, w: 11.8, h: 1.0,
+            fontSize: isBookend ? 34 : 24, bold: true,
+            color: isBookend ? 'FFFFFF' : '0F172A',
+            align: isBookend ? 'center' : 'left'
+        });
+        const bullets = s.points.map(p => ({ text: p, options: { bullet: !isBookend, breakLine: true } }));
+        slide.addText(bullets, {
+            x: 0.8, y: isBookend ? 3.2 : 1.7, w: 11.6, h: 4.5,
+            fontSize: 18, color: isBookend ? 'CBD5E1' : '334155',
+            align: isBookend ? 'center' : 'left', valign: 'top'
+        });
+    });
+    pptx.writeFile({ fileName: `${currentTopic.replace(/\s+/g, '_')}.pptx` });
+    notifyIsland('📥 .pptx fayl yuklab olindi!');
+}
+
+function downloadBlob(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+function downloadPresHTML() {
+    haptic('medium');
+    if (!currentSlides.length) return;
+    const html = `<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"><title>${currentTopic}</title><style>body{font-family:-apple-system,sans-serif;background:#0f172a;color:#fff;padding:24px;display:grid;gap:20px;max-width:900px;margin:auto}.s{background:#fff;color:#1e293b;padding:32px;border-radius:16px;border-top:6px solid #3b82f6}</style></head><body><h1>📊 ${currentTopic}</h1>${currentSlides.map((s,i)=>`<div class="s"><h2>${i+1}. ${s.title}</h2><ul>${s.points.map(p=>`<li>${p}</li>`).join('')}</ul></div>`).join('')}</body></html>`;
+    downloadBlob(`${currentTopic.replace(/\s+/g, '_')}_taqdimot.html`, html, 'text/html');
+    notifyIsland('📥 HTML slayd yuklab olindi!');
+}
+
+// ==========================================
+// 2. REFERAT YARATISH VA YUKLAB OLISH
+// ==========================================
+async function generateReferat() {
+    haptic('medium');
+    const topic = document.getElementById('refTopic').value.trim();
+    const docType = document.getElementById('refType').value;
+    const lang = document.getElementById('refLang').value;
+    if (!topic) return notifyIsland('❌ Mavzuni kiriting!');
+    notifyIsland('⏳ Referat tayyorlanmoqda...', true);
+    document.getElementById('refResultBox').style.display = 'none';
+    document.getElementById('refSkeleton').classList.add('show');
+    currentTopic = topic;
+
+    const { extracts, sources } = await fetchWikiKnowledge(topic, lang);
+    const today = new Date().toLocaleDateString('uz-UZ');
+
+    let bodySections = '';
+    if (extracts.length) {
+        extracts.forEach((ex, i) => {
+            const paras = ex.text.split(/\n{2,}/).filter(p => p.trim().length > 40).slice(0, 4);
+            bodySections += `<h3>${i + 1}-BOB. ${ex.title}</h3>` + paras.map(p => `<p>${p.trim()}</p>`).join('');
+        });
+    } else {
+        bodySections = `<h3>1-BOB. Asosiy nazariy tahlil</h3><p>${topic} mavzusi zamonaviy fan va amaliyotda muhim o'rin tutadi. Ushbu bo'limda mavzuning kelib chiqishi, asosiy tushunchalari va rivojlanish bosqichlari yoritiladi.</p>`;
+    }
+
+    currentRefHTML = `
+        <h2>${docType}: ${topic}</h2>
+        <p style="text-align:center;"><strong>Sana:</strong> ${today}</p>
+        <h3>REJA</h3>
+        <p>1. Kirish<br>2. Asosiy qism<br>3. Xulosa<br>4. Foydalanilgan adabiyotlar</p>
+        <h3>KIRISH</h3>
+        <p>Ushbu ${docType.toLowerCase()}da "${topic}" mavzusi ilmiy va ensiklopedik manbalar asosida atroflicha o'rganiladi.</p>
+        ${bodySections}
+        <h3>XULOSA</h3>
+        <p>Yuqoridagi tahlillardan ko'rinib turibdiki, "${topic}" mavzusi nazariy hamda amaliy jihatdan katta ahamiyatga ega.</p>
+        <h3>FOYDALANILGAN ADABIYOTLAR</h3>
+        <p>${sources.length ? sources.map((u,i)=>`${i+1}. ${u}`).join('<br>') : '1. Akademik va ilmiy manbalar'}</p>
+    `;
+
+    document.getElementById('refSkeleton').classList.remove('show');
+    document.getElementById('refPreview').innerHTML = currentRefHTML;
+    document.getElementById('refResultBox').style.display = 'block';
+    notifyIsland('✅ Referat tayyor!');
+}
+
+function downloadReferatDOC() {
+    haptic('medium');
+    if (!currentRefHTML) return;
+    const doc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>body{font-family:'Times New Roman',serif;font-size:14pt;line-height:1.5;}h2{text-align:center;}p{text-align:justify;}</style></head><body>${currentRefHTML}</body></html>`;
+    downloadBlob(`${currentTopic.replace(/\s+/g, '_')}_referat.doc`, doc, 'application/msword');
+    notifyIsland('📥 Word (.doc) yuklab olindi!');
+}
+
+function downloadReferatHTML() {
+    haptic('medium');
+    if (!currentRefHTML) return;
+    const html = `<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"><title>${currentTopic}</title><style>body{font-family:'Times New Roman',serif;max-width:800px;margin:30px auto;padding:30px;line-height:1.7}h2{text-align:center}p{text-align:justify}</style></head><body>${currentRefHTML}</body></html>`;
+    downloadBlob(`${currentTopic.replace(/\s+/g, '_')}_referat.html`, html, 'text/html');
+    notifyIsland('📥 HTML referat yuklab olindi!');
+}
+
+// ==========================================
+// 3. TEST YARATISH
+// ==========================================
+async function generateTests() {
+    haptic('medium');
+    const topic = document.getElementById('testTopic').value.trim();
+    const lang = document.getElementById('testLang').value;
+    if (!topic) return notifyIsland('❌ Test mavzusini kiriting!');
+    notifyIsland('⏳ Testlar tuzilmoqda...', true);
+    currentTopic = topic;
+
+    const { extracts } = await fetchWikiKnowledge(topic, lang);
+    const sents = (extracts[0]?.text || `${topic} bo'yicha asosiy ilmiy faktlar va tushunchalar.`)
+        .split(/(?<=[.!?])\s+/).filter(s => s.length > 35).slice(0, 5);
+
+    currentTests = sents.map((s, idx) => ({
+        q: `${idx + 1}. "${topic}" mavzusiga oid to'g'ri fikrni toping:`,
+        opts: [s.slice(0, 110), `${topic} faqat XXI asrda paydo bo'lgan`, `Bu tushuncha ilm-fanga aloqador emas`, `Yuqoridagilarning barchasi noto'g'ri`],
+        ans: 0
+    }));
+
+    const box = document.getElementById('testContainer');
+    box.innerHTML = currentTests.map((t, qi) => `
+        <div class="quiz-card">
+            <div class="quiz-q">${t.q}</div>
+            ${t.opts.map((o, oi) => `<button class="quiz-opt" onclick="checkAns(this, ${oi === t.ans})">${String.fromCharCode(65+oi)}) ${o}</button>`).join('')}
+        </div>
+    `).join('');
+    document.getElementById('testResultBox').style.display = 'block';
+    notifyIsland('✅ Testlar tayyor!');
+}
+
+function checkAns(btn, isCorrect) {
+    haptic(isCorrect ? 'light' : 'heavy');
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+    notifyIsland(isCorrect ? "✅ To'g'ri javob!" : "❌ Noto'g'ri javob");
+}
+
+function downloadTestTXT() {
+    haptic('medium');
+    if (!currentTests.length) return;
+    const txt = currentTests.map(t => `${t.q}\n` + t.opts.map((o,i)=>`  ${String.fromCharCode(65+i)}) ${o}`).join('\n') + `\nJavob: A\n`).join('\n');
+    downloadBlob(`${currentTopic.replace(/\s+/g, '_')}_test.txt`, txt, 'text/plain');
+    notifyIsland('📥 Test (.txt) yuklab olindi!');
+}
+
+// ==========================================
+// 4. VALYUTA KURSLARI
+// ==========================================
+async function loadEconomy() {
+    const container = document.getElementById('economyData');
+    container.innerHTML = '⏳ Yuklanmoqda...';
+    try {
+        const resp = await fetch('https://cbu.uz/uz/arkhiv-kursov-valyut/json/');
+        if (resp.ok) {
+            const data = await resp.json();
+            container.innerHTML = data.slice(0, 10).map(item => `
+                <div class="history-item">
+                    <span><strong>${item.Ccy}</strong> — ${item.CcyNm_UZ}</span>
+                    <strong>${parseFloat(item.Rate).toLocaleString()} so'm</strong>
+                </div>
+            `).join('');
+            return;
+        }
+    } catch(e) {}
+    container.innerHTML = '<p style="color:#94a3b8; font-size:13px;">Kurslarni yuklashda tarmoq cheklovi (CORS). Bot ichidagi "💹 Ekonomika" tugmasidan foydalaning.</p>';
+}
+
+function openBot() {
+    haptic('light');
+    if (tg) { try { tg.close(); return; } catch(e){} }
+    window.location.href = 'https://t.me';
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    loadEconomy();
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    const topic = params.get('topic');
+    const lang = params.get('lang');
+    const slides = params.get('slides');
+
+    if (tab) switchTab(tab);
+    if (topic) {
+        if (tab === 'referat') {
+            document.getElementById('refTopic').value = topic;
+            if (lang) document.getElementById('refLang').value = lang;
+            generateReferat();
+        } else if (tab === 'test') {
+            document.getElementById('testTopic').value = topic;
+            if (lang) document.getElementById('testLang').value = lang;
+            generateTests();
+        } else {
+            document.getElementById('presTopic').value = topic;
+            if (lang) document.getElementById('presLang').value = lang;
+            if (slides) document.getElementById('presSlides').value = slides;
+            generatePresentation();
+        }
+    }
+});
+</script>
+</body>
+</html>
